@@ -1,0 +1,28 @@
+.arali-vdb-fields {
+	display: grid;
+	gap: 14px;
+	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+	max-width: 920px;
+}
+.arali-vdb-fields label {
+	display: grid;
+	gap: 5px;
+	font-weight: 600;
+}
+.arali-vdb-fields input {
+	min-width: 0;
+	width: 100%;
+}
+.arali-vdb-table {
+	overflow-x: auto;
+}
+.arali-vdb-table input {
+	max-width: 140px;
+	width: 100%;
+}
+.arali-vdb-image {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
