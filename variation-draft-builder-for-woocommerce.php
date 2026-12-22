@@ -2,11 +2,12 @@
 /**
  * Plugin Name: Variation Draft Builder for WooCommerce
  * Description: Preview product variations, export a WooCommerce CSV, or create a variable product as a draft or published.
- * Version: 1.1.0
+ * Version: 1.1.1
  * Requires at least: 6.5
  * Requires PHP: 7.4
  * Requires Plugins: woocommerce
  * Author: Abdul Rasheed Ali
+ * Author URI: https://woocommerce-variation-csv-generator.vercel.app/
  * License: GPL-2.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: variation-draft-builder-for-woocommerce
@@ -43,8 +44,8 @@ final class Arali_Variation_Draft_Builder {
 
 	public static function assets() {
 		wp_enqueue_media();
-		wp_enqueue_style( self::SLUG, plugins_url( 'admin.css', __FILE__ ), array(), '1.1.0' );
-		wp_enqueue_script( self::SLUG, plugins_url( 'admin.js', __FILE__ ), array(), '1.1.0', true );
+		wp_enqueue_style( self::SLUG, plugins_url( 'admin.css', __FILE__ ), array(), '1.1.1' );
+		wp_enqueue_script( self::SLUG, plugins_url( 'admin.js', __FILE__ ), array(), '1.1.1', true );
 		wp_localize_script( self::SLUG, 'araliVdb', array(
 			'max' => self::MAX_ROWS,
 			'messages' => array(
