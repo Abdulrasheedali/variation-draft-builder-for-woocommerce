@@ -10,6 +10,8 @@
   const status = get('status');
   const save = get('save');
   const download = get('download');
+  const publish = get('publish');
+  const publishField = get('vdb-publish');
   let product = null;
   let parentImage = null;
 
@@ -19,11 +21,15 @@
     return element;
   }
 
+  function setReady(ready) {
+    save.disabled = download.disabled = !ready;
+    if (publish) publish.disabled = !ready;
+  }
+
   function invalidate(message) {
     product = null;
     preview.replaceChildren();
-    save.disabled = true;
-    download.disabled = true;
+    setReady(false);
     status.textContent = message;
   }
 
@@ -108,6 +114,69 @@
     return cell;
   }
 
+  function bulkBar() {
+    const bar = node('p');
+    bar.className = 'arali-vdb-bulk';
+    bar.append(node('strong', messages.bulk));
+    let size = null;
+    if (product.attributes.size) {
+      size = node('select');
+      size.setAttribute('aria-label', messages.size);
+      [['', messages.allSizes], ...product.attributes.size.map((value) => [value, value])].forEach(([value, label]) => {
+        const option = node('option', label);
+        option.value = value;
+        size.append(option);
+      });
+      bar.append(size);
+    }
+    const inputs = ['price', 'stock'].map((key) => {
+      const input = node('input');
+      input.type = 'number';
+      input.min = '0';
+      input.max = key === 'price' ? '99999999' : '999999';
+      input.step = key === 'price' ? '0.01' : '1';
+      input.placeholder = messages[key];
+      input.setAttribute('aria-label', messages.bulk + ' ' + messages[key]);
+      bar.append(input);
+      return [key, input];
+    });
+    const apply = node('button', messages.apply);
+    apply.type = 'button';
+    apply.className = 'button';
+    apply.addEventListener('click', () => {
+      if (!inputs.every(([, input]) => input.reportValidity())) return;
+      product.rows.forEach((row) => {
+        if (size && size.value && row.size !== size.value) return;
+        inputs.forEach(([key, input]) => {
+          if (input.value === '') return;
+          row[key] = key === 'price' ? Number(input.value).toFixed(2) : String(Number(input.value));
+        });
+      });
+      render();
+      status.textContent = messages.applied;
+    });
+    bar.append(apply);
+    // Enter inside the bulk fields must not submit the product form.
+    bar.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        apply.click();
+      }
+    });
+    return bar;
+  }
+
+  // SKU such as TEE-M-BLACK; falls back to the row number for non-Latin values.
+  function makeSKU(base, parts, number, used) {
+    const words = parts.filter(Boolean).map((part) => part.toUpperCase().replace(/[^A-Z0-9]+/g, ''));
+    const suffix = words.length && words.every(Boolean) ? words.join('-') : String(number);
+    const stem = (base + '-' + suffix).slice(0, 76);
+    let sku = stem;
+    for (let extra = 2; used.has(sku.toLowerCase()); extra += 1) sku = stem + '-' + extra;
+    used.add(sku.toLowerCase());
+    return sku;
+  }
+
   function render() {
     const table = node('table');
     table.className = 'widefat striped';
@@ -126,9 +195,8 @@
       const image = tr.insertCell();
       imagePicker(image, () => row.image, (selected) => { row.image = selected; });
     });
-    preview.replaceChildren(table);
-    save.disabled = false;
-    download.disabled = false;
+    preview.replaceChildren(bulkBar(), table);
+    setReady(true);
     status.textContent = messages.preview;
   }
 
@@ -148,10 +216,11 @@
     }
     const rows = [];
     const sku = get('sku').value;
+    const used = new Set([sku.toLowerCase()]);
     for (const sizeValue of size.length ? size : ['']) {
       for (const colourValue of colour.length ? colour : ['']) {
         rows.push({
-          size: sizeValue, colour: colourValue, sku: sku + '-' + (rows.length + 1),
+          size: sizeValue, colour: colourValue, sku: makeSKU(sku, [sizeValue, colourValue], rows.length + 1, used),
           price: Number(get('price').value).toFixed(2), stock: String(Number(get('stock').value)), image: null,
         });
       }
@@ -208,6 +277,12 @@
       event.preventDefault();
       return;
     }
+    const publishing = Boolean(publish) && event.submitter === publish;
+    if (publishing && !window.confirm(messages.confirm)) {
+      event.preventDefault();
+      return;
+    }
+    publishField.value = publishing ? '1' : '';
     get('vdb-payload').value = JSON.stringify({
       name: product.name,
       sku: product.sku,
@@ -215,5 +290,6 @@
       rows: product.rows.map((row) => ({ ...row, image: row.image?.id || 0 })),
     });
     save.disabled = true;
+    if (publish) publish.disabled = true;
   });
 })();

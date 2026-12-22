@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Variation Draft Builder for WooCommerce
- * Description: Preview product variations, export a WooCommerce CSV, or create a variable product draft.
- * Version: 1.0.0
+ * Description: Preview product variations, export a WooCommerce CSV, or create a variable product as a draft or published.
+ * Version: 1.1.0
  * Requires at least: 6.5
  * Requires PHP: 7.4
  * Requires Plugins: woocommerce
@@ -43,8 +43,8 @@ final class Arali_Variation_Draft_Builder {
 
 	public static function assets() {
 		wp_enqueue_media();
-		wp_enqueue_style( self::SLUG, plugins_url( 'admin.css', __FILE__ ), array(), '1.0.0' );
-		wp_enqueue_script( self::SLUG, plugins_url( 'admin.js', __FILE__ ), array(), '1.0.0', true );
+		wp_enqueue_style( self::SLUG, plugins_url( 'admin.css', __FILE__ ), array(), '1.1.0' );
+		wp_enqueue_script( self::SLUG, plugins_url( 'admin.js', __FILE__ ), array(), '1.1.0', true );
 		wp_localize_script( self::SLUG, 'araliVdb', array(
 			'max' => self::MAX_ROWS,
 			'messages' => array(
@@ -64,6 +64,11 @@ final class Arali_Variation_Draft_Builder {
 				'sku' => __( 'SKU', 'variation-draft-builder-for-woocommerce' ),
 				'price' => __( 'Price', 'variation-draft-builder-for-woocommerce' ),
 				'stock' => __( 'Stock', 'variation-draft-builder-for-woocommerce' ),
+				'bulk' => __( 'Set all rows:', 'variation-draft-builder-for-woocommerce' ),
+				'allSizes' => __( 'All sizes', 'variation-draft-builder-for-woocommerce' ),
+				'apply' => __( 'Apply', 'variation-draft-builder-for-woocommerce' ),
+				'applied' => __( 'Rows updated.', 'variation-draft-builder-for-woocommerce' ),
+				'confirm' => __( 'Publish this product now? It will be visible in your store.', 'variation-draft-builder-for-woocommerce' ),
 			),
 		) );
 	}
@@ -78,6 +83,7 @@ final class Arali_Variation_Draft_Builder {
 			<p><?php esc_html_e( 'Generate size and colour combinations, review each variation, then export CSV or create a draft product.', 'variation-draft-builder-for-woocommerce' ); ?></p>
 			<form id="arali-vdb-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="arali_vdb_create">
+				<input type="hidden" name="arali_publish" id="arali-vdb-publish" value="">
 				<input type="hidden" name="arali_payload" id="arali-vdb-payload">
 				<input type="hidden" name="arali_request" value="<?php echo esc_attr( wp_generate_uuid4() ); ?>">
 				<?php wp_nonce_field( 'arali_vdb_create' ); ?>
@@ -99,6 +105,9 @@ final class Arali_Variation_Draft_Builder {
 				<p>
 					<button type="button" class="button" id="arali-download" disabled><?php esc_html_e( 'Download CSV', 'variation-draft-builder-for-woocommerce' ); ?></button>
 					<button type="submit" class="button button-primary" id="arali-save" disabled><?php esc_html_e( 'Create Draft Product', 'variation-draft-builder-for-woocommerce' ); ?></button>
+					<?php if ( current_user_can( 'publish_products' ) ) : ?>
+						<button type="submit" class="button" id="arali-publish" disabled><?php esc_html_e( 'Publish Product', 'variation-draft-builder-for-woocommerce' ); ?></button>
+					<?php endif; ?>
 				</p>
 			</form>
 		</div>
@@ -129,6 +138,11 @@ final class Arali_Variation_Draft_Builder {
 			wp_die( esc_html__( 'You cannot create products.', 'variation-draft-builder-for-woocommerce' ), '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( 'arali_vdb_create' );
+
+		$publish = isset( $_POST['arali_publish'] ) && '1' === $_POST['arali_publish'];
+		if ( $publish && ! current_user_can( 'publish_products' ) ) {
+			wp_die( esc_html__( 'You cannot publish products.', 'variation-draft-builder-for-woocommerce' ), '', array( 'response' => 403 ) );
+		}
 
 		// The JSON is unslashed before decoding and each accepted field is validated below.
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
@@ -234,6 +248,12 @@ final class Arali_Variation_Draft_Builder {
 				$created[] = $variation;
 			}
 			WC_Product_Variable::sync( $id );
+			if ( $publish ) {
+				// Publish only after every variation was saved.
+				$product = wc_get_product( $id );
+				$product->set_status( 'publish' );
+				$product->save();
+			}
 			update_option( $key, $id, false );
 		} catch ( Throwable $error ) {
 			foreach ( $created as $variation ) {
@@ -243,7 +263,7 @@ final class Arali_Variation_Draft_Builder {
 				$product->delete( true );
 			}
 			delete_option( $key );
-			self::fail( __( 'WooCommerce could not create the draft. Check that the SKUs are unique and try again.', 'variation-draft-builder-for-woocommerce' ) );
+			self::fail( __( 'WooCommerce could not create the product. Check that the SKUs are unique and try again.', 'variation-draft-builder-for-woocommerce' ) );
 		}
 		wp_safe_redirect( admin_url( 'post.php?post=' . $id . '&action=edit' ) );
 		exit;
