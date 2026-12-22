@@ -8,11 +8,11 @@ Stable tag: 1.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Preview size and colour variations, export a WooCommerce CSV, or create a variable product directly in your dashboard.
+Bulk create WooCommerce product variations by size and colour. Publish, save a draft, or export a variable product CSV.
 
 == Description ==
 
-Variation Draft Builder for WooCommerce helps store staff set up products with multiple sizes and colours.
+Variation Draft Builder for WooCommerce helps you bulk create product variations. Enter sizes and colours once, review every combination, then create the variable product or export a variable product CSV for the WooCommerce importer.
 
 * Generate and preview up to 100 variation combinations at a time.
 * Edit each variation's SKU, regular price, and stock quantity.
@@ -47,6 +47,24 @@ This release creates new products. Choose a new parent SKU and unique variation 
 = Do I need an external account or license key? =
 
 The plugin requires an active WooCommerce installation and permission to create products.
+
+= How many variations can I create at once? =
+
+Up to 100 combinations of size and colour for each product.
+
+= Can I set the same price and stock for all variations? =
+
+Yes. Use Set all rows above the preview table, for every row or for one size.
+
+= Can I use it to make a variable product CSV? =
+
+Yes. Choose Download CSV, then import the file under Products > Import.
+
+== Screenshots ==
+
+1. Enter sizes and colours, then generate a preview.
+2. Review each variation, with SKU, price and stock, before you create it.
+3. The variable product and its variations in WooCommerce.
 
 == Changelog ==
 
