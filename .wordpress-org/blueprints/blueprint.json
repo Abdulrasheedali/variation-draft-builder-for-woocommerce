@@ -1,0 +1,24 @@
+{
+  "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+  "preferredVersions": { "wp": "latest", "php": "8.3" },
+  "login": true,
+  "landingPage": "/wp-admin/admin.php?page=variation-draft-builder-for-woocommerce",
+  "steps": [
+    {
+      "step": "installPlugin",
+      "pluginData": { "resource": "wordpress.org/plugins", "slug": "woocommerce" }
+    },
+    {
+      "step": "installPlugin",
+      "pluginData": { "resource": "wordpress.org/plugins", "slug": "variation-draft-builder-for-woocommerce" }
+    },
+    {
+      "step": "setSiteOptions",
+      "options": { "woocommerce_onboarding_profile": { "skipped": true } }
+    },
+    {
+      "step": "runPHP",
+      "code": "<?php require '/wordpress/wp-load.php'; delete_transient( '_wc_activation_redirect' );"
+    }
+  ]
+}
