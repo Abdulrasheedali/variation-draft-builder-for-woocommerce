@@ -1,0 +1,21 @@
+name: Deploy to WordPress.org
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Plugin version
+        required: true
+        default: 1.0.0
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: 10up/action-wordpress-plugin-deploy@54bd289b8525fd23a5c365ec369185f2966529c2
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          SLUG: variation-draft-builder-for-woocommerce
+          VERSION: ${{ inputs.version }}
